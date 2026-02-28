@@ -1,0 +1,8 @@
+provenv/
+__pycache__/
+*.pyc
+.vscode/
+dataset/
+processed_frames/
+temp_videos/
+.env

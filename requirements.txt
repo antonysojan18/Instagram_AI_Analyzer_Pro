@@ -1,0 +1,9 @@
+opencv-python
+numpy
+tensorflow
+flask
+werkzeug
+yt-dlp
+matplotlib
+seaborn
+scikit-learn

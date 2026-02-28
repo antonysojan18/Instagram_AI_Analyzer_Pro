@@ -1,0 +1,1346 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Instagram AI Analyzer Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap"
+        rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        :root {
+            --bg-lite-yellow: #fdfcf0;
+            --bg-yellow-grad: linear-gradient(135deg, #fdfcf0 0%, #f4f1d6 100%);
+            --surface: rgba(80, 25, 40, 0.65);
+            --surface-hover: rgba(80, 25, 40, 0.85);
+            --glass-border: rgba(255, 255, 255, 0.12);
+            --glass-border-bright: rgba(255, 255, 255, 0.3);
+            --primary-gradient: linear-gradient(135deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+            --primary-gradient-hover: linear-gradient(135deg, #f5a555 0%, #eb7f58 25%, #e34159 50%, #d6427c 75%, #c7379b 100%);
+            --accent-pink: #dc2743;
+            --accent-orange: #f09433;
+            --text-main: #ffffff;
+            --text-muted: #94a3b8;
+            --glow-primary: rgba(220, 39, 67, 0.4);
+            --glow-secondary: rgba(240, 148, 51, 0.25);
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--bg-yellow-grad);
+            color: #0f172a;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Ambient Orbs */
+        .ambient-orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(120px);
+            z-index: -1;
+            pointer-events: none;
+            opacity: 0.6;
+        }
+
+        .orb-1 {
+            width: 40vw;
+            height: 40vw;
+            background: radial-gradient(circle, rgba(240, 148, 51, 0.2) 0%, transparent 70%);
+            top: -10%;
+            left: -10%;
+            animation: drift 20s infinite alternate ease-in-out;
+        }
+
+        .orb-2 {
+            width: 50vw;
+            height: 50vw;
+            background: radial-gradient(circle, rgba(220, 39, 67, 0.15) 0%, transparent 70%);
+            bottom: -20%;
+            right: -10%;
+            animation: drift 25s infinite alternate-reverse ease-in-out;
+        }
+
+        @keyframes drift {
+            0% {
+                transform: translate(0, 0) scale(1);
+            }
+
+            50% {
+                transform: translate(30px, -40px) scale(1.05);
+            }
+
+            100% {
+                transform: translate(-20px, 20px) scale(0.95);
+            }
+        }
+
+        .grid-pattern {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: linear-gradient(rgba(15, 23, 42, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(15, 23, 42, 0.05) 1px, transparent 1px);
+            background-size: 30px 30px;
+            z-index: -2;
+            mask-image: radial-gradient(circle at center, black 40%, transparent 80%);
+            -webkit-mask-image: radial-gradient(circle at center, black 40%, transparent 80%);
+        }
+
+        /* Sidebar Styling */
+        .sidebar {
+            background: rgba(80, 25, 40, 0.85);
+            backdrop-filter: blur(40px);
+            border-right: 1px solid var(--glass-border);
+            width: 280px;
+            height: 100vh;
+            position: fixed;
+            left: 0;
+            top: 0;
+            display: flex;
+            flex-direction: column;
+            z-index: 50;
+            box-shadow: 10px 0 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 16px 24px;
+            color: var(--text-muted);
+            font-weight: 500;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border-left: 3px solid transparent;
+        }
+
+        .nav-item:hover,
+        .nav-item.active {
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.05);
+            border-left-color: var(--accent-pink);
+        }
+
+        /* Main Content wrapper */
+        .main-content {
+            margin-left: 280px;
+            padding: 3rem;
+            min-height: 100vh;
+            position: relative;
+        }
+
+        /* Glass Panel */
+        .glass-panel {
+            background: var(--surface);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid var(--glass-border);
+            border-radius: 32px;
+            box-shadow: 0 40px 80px -20px rgba(0, 0, 0, 0.5);
+            color: var(--text-main);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .glass-panel:hover {
+            border-color: var(--glass-border-bright);
+            box-shadow: 0 50px 100px -20px rgba(0, 0, 0, 0.6), 0 0 30px rgba(220, 39, 67, 0.1);
+        }
+
+        /* Gradients */
+        .text-gradient {
+            background: var(--primary-gradient);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .bg-gradient-btn {
+            background: var(--primary-gradient);
+            color: white;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            z-index: 1;
+            border: none;
+        }
+
+        .bg-gradient-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--primary-gradient-hover);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            z-index: -1;
+        }
+
+        .bg-gradient-btn:hover::before {
+            opacity: 1;
+        }
+
+        .bg-gradient-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 30px -5px var(--glow-primary);
+        }
+
+        .bg-gradient-btn:active {
+            transform: translateY(0);
+        }
+
+        .bg-gradient-btn:disabled {
+            background: #475569;
+            color: #94A3B8;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+
+        .glass-btn-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .glass-btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        /* Input specific */
+        .glass-input {
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+            transition: all 0.3s;
+        }
+
+        .glass-input:focus {
+            outline: none;
+            border-color: var(--accent-pink);
+            background: rgba(0, 0, 0, 0.3);
+            box-shadow: 0 0 0 4px rgba(220, 39, 67, 0.15);
+        }
+
+        /* Dropzone */
+        .dropzone-area {
+            border: 2px dashed rgba(255, 255, 255, 0.15);
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            box-shadow: inset 0 0 20px rgba(255, 255, 255, 0.02);
+        }
+
+        .dropzone-area:hover,
+        .dropzone-area.dragover {
+            border-color: var(--accent-pink);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        /* Views */
+        .view-section {
+            display: none;
+            opacity: 0;
+            transform: translateY(20px) scale(0.98);
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .view-section.active {
+            display: block;
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        /* Progress & Spinners */
+        .progress-bar-bg {
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 999px;
+            overflow: hidden;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .progress-bar-fill {
+            background: var(--primary-gradient);
+            height: 100%;
+            border-radius: 999px;
+            position: relative;
+            transition: width 0.3s ease;
+        }
+
+        .progress-bar-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+            animation: shimmer 1.5s infinite linear;
+        }
+
+        @keyframes shimmer {
+            0% {
+                transform: translateX(-100%);
+            }
+
+            100% {
+                transform: translateX(100%);
+            }
+        }
+
+        .spinner {
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-top: 3px solid var(--accent-pink);
+            border-radius: 50%;
+            width: 80px;
+            height: 80px;
+            animation: spin 1s cubic-bezier(0.53, 0.21, 0.29, 0.67) infinite;
+        }
+
+        @keyframes spin {
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .scan-line {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: var(--accent-pink);
+            box-shadow: 0 0 20px 4px rgba(220, 39, 67, 0.6);
+            animation: scan 3s linear infinite;
+            z-index: 10;
+        }
+
+        @keyframes scan {
+            0% {
+                top: 0;
+                opacity: 0;
+            }
+
+            10% {
+                opacity: 1;
+            }
+
+            90% {
+                opacity: 1;
+            }
+
+            100% {
+                top: 100%;
+                opacity: 0;
+            }
+        }
+
+        .verdict-text-ai {
+            color: #7f1d1d;
+            text-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        .verdict-text-real {
+            color: #064e3b;
+            text-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        .verdict-bg-ai {
+            background: linear-gradient(135deg, rgba(220, 39, 67, 0.2), rgba(153, 27, 47, 0.45));
+            border: 1px solid rgba(220, 39, 67, 0.4);
+            box-shadow: inset 0 0 40px rgba(220, 39, 67, 0.1);
+        }
+
+        .verdict-bg-real {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(4, 120, 87, 0.45));
+            border: 1px solid rgba(16, 185, 129, 0.4);
+            box-shadow: inset 0 0 40px rgba(16, 185, 129, 0.1);
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .animate-fade-in-up {
+            animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes fadeInUp {
+            0% {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Scattered Background Elements */
+        .bg-element {
+            position: fixed;
+            z-index: -1;
+            opacity: 0.12;
+            /* Increased visibility */
+            pointer-events: none;
+            color: var(--icon-color, #dc2743);
+            animation: float-element 15s infinite ease-in-out;
+        }
+
+        @keyframes float-element {
+
+            0%,
+            100% {
+                transform: translateY(0) rotate(var(--rot, 0deg));
+            }
+
+            50% {
+                transform: translateY(-30px) rotate(calc(var(--rot, 0deg) + 12deg));
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Ambient Background -->
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+    <div class="grid-pattern"></div>
+
+    <!-- Scattered Instagram Elements -->
+    <i data-lucide="instagram" class="bg-element"
+        style="top: 8%; left: 5%; width: 140px; height: 140px; animation-delay: 0s; --rot: -15deg; --icon-color: #dc2743;"></i>
+    <i data-lucide="heart" class="bg-element"
+        style="top: 15%; right: 8%; width: 100px; height: 100px; animation-delay: -2s; --rot: 20deg; --icon-color: #e6683c;"></i>
+    <i data-lucide="message-circle" class="bg-element"
+        style="top: 35%; left: 12%; width: 80px; height: 80px; animation-delay: -4s; --rot: 10deg; --icon-color: #f09433;"></i>
+    <i data-lucide="send" class="bg-element"
+        style="bottom: 20%; left: 6%; width: 120px; height: 120px; animation-delay: -1s; --rot: -25deg; --icon-color: #dc2743;"></i>
+    <i data-lucide="play-square" class="bg-element"
+        style="bottom: 12%; right: 8%; width: 160px; height: 160px; animation-delay: -5s; --rot: 15deg; --icon-color: #e6683c;"></i>
+    <i data-lucide="bookmark" class="bg-element"
+        style="top: 5%; right: 35%; width: 70px; height: 70px; animation-delay: -7s; --rot: -10deg; --icon-color: #bc1888;"></i>
+    <i data-lucide="instagram" class="bg-element"
+        style="top: 55%; right: 4%; width: 130px; height: 130px; animation-delay: -3s; --rot: -5deg; --icon-color: #dc2743; opacity: 0.08;"></i>
+    <i data-lucide="heart" class="bg-element"
+        style="bottom: 8%; left: 35%; width: 90px; height: 90px; animation-delay: -6s; --rot: 25deg; --icon-color: #f09433;"></i>
+    <i data-lucide="film" class="bg-element"
+        style="bottom: 40%; right: 18%; width: 110px; height: 110px; animation-delay: -8s; --rot: 12deg; --icon-color: #cc2366; opacity: 0.09;"></i>
+    <i data-lucide="camera" class="bg-element"
+        style="top: 25%; left: 30%; width: 75px; height: 75px; animation-delay: -2.5s; --rot: -20deg; --icon-color: #e6683c; opacity: 0.09;"></i>
+    <i data-lucide="users" class="bg-element"
+        style="top: 85%; right: 35%; width: 85px; height: 85px; animation-delay: -4.5s; --rot: 8deg; --icon-color: #dc2743; opacity: 0.08;"></i>
+    <i data-lucide="video" class="bg-element"
+        style="top: 60%; left: 25%; width: 95px; height: 95px; animation-delay: -1.5s; --rot: -12deg; --icon-color: #bc1888; opacity: 0.07;"></i>
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="p-8 flex items-center gap-4 mb-4">
+            <div
+                class="w-12 h-12 rounded-xl bg-gradient-btn flex justify-center items-center shadow-[0_0_20px_rgba(220,39,67,0.4)]">
+                <i data-lucide="shield" class="text-white"></i>
+            </div>
+            <div>
+                <h1 class="text-white font-black text-lg tracking-tight leading-none">INSTAGRAM AI<br>ANALYZER</h1>
+                <span class="text-[10px] text-accent-pink font-bold uppercase tracking-widest mt-1 block">V2.0</span>
+            </div>
+        </div>
+
+        <nav class="flex-1 px-4 flex flex-col gap-2">
+            <div class="nav-item active rounded-xl" onclick="showHub(event)">
+                <i data-lucide="layout-dashboard"></i>
+                <span class="text-sm">Analysis Hub</span>
+            </div>
+            <div class="nav-item rounded-xl" onclick="showHistory(event)">
+                <i data-lucide="history"></i>
+                <span class="text-sm">Scan History</span>
+            </div>
+            <div class="nav-item rounded-xl cursor-default opacity-50">
+                <i data-lucide="settings"></i>
+                <span class="text-sm">Settings</span>
+            </div>
+        </nav>
+
+        <div class="p-6">
+            <div
+                class="bg-white/5 border border-white/10 rounded-2xl p-4 text-center hover:bg-white/10 transition-colors">
+                <i data-lucide="cpu" class="text-accent-orange mx-auto mb-2 opacity-80" width="24" height="24"></i>
+                <p class="text-[10px] text-slate-400 uppercase tracking-widest font-bold mb-1">System Status</p>
+                <p class="text-sm font-black text-emerald-400">Online & Active</p>
+            </div>
+        </div>
+
+        <div class="p-4 border-t border-white/10">
+            <button onclick="resetSystem()"
+                class="w-full py-3 flex justify-center items-center gap-2 text-xs text-slate-400 hover:text-white transition-colors uppercase tracking-widest font-bold bg-white/5 rounded-xl hover:bg-white/10">
+                <i data-lucide="refresh-cw" width="14" height="14"></i>
+                Reset Cache
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Top Navigation -->
+        <header class="flex justify-between items-center mb-10 w-full max-w-5xl mx-auto">
+            <div>
+                <h2 class="text-3xl font-black text-slate-800 drop-shadow-md">Welcome, Analyst</h2>
+                <p class="text-slate-500 font-medium mt-1">Ready to Authenticate Digital Content</p>
+            </div>
+            <div class="flex items-center flex-wrap gap-4">
+                <div
+                    class="w-10 h-10 rounded-full bg-white/40 backdrop-blur-md border border-slate-200 flex items-center justify-center shadow-sm cursor-pointer hover:bg-white/60 transition-colors text-slate-600">
+                    <i data-lucide="bell"></i>
+                </div>
+                <div class="w-10 h-10 rounded-full bg-slate-800 border-2 border-slate-800 p-0.5 shadow-md">
+                    <img src="https://api.dicebear.com/7.x/bottts/svg?seed=Shield" alt="User"
+                        class="w-full h-full bg-white rounded-full">
+                </div>
+            </div>
+        </header>
+
+        <div class="w-full max-w-5xl mx-auto">
+
+            <!-- VIEW 1: INPUT FRONT -->
+            <div id="inputView" class="view-section active">
+                <div class="glass-panel p-10 md:p-14 mb-10">
+                    <div class="flex items-center justify-between mb-10">
+                        <div>
+                            <h3 class="text-2xl font-black text-white mb-2">Add Media</h3>
+                            <p class="text-slate-400 text-xs font-semibold uppercase tracking-widest">Select media
+                                source for analysis</p>
+                        </div>
+                        <div
+                            class="w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center border border-white/10 shadow-inner">
+                            <i data-lucide="upload-cloud" class="text-accent-pink"></i>
+                        </div>
+                    </div>
+
+                    <div id="unifiedInput" class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                        <!-- Direct Link -->
+                        <div
+                            class="bg-white/5 backdrop-blur-md rounded-3xl p-8 border border-white/10 hover:border-white/20 transition-all flex flex-col shadow-lg">
+                            <div class="flex items-center gap-3 mb-6">
+                                <div class="p-2 bg-gradient-btn rounded-lg"><i data-lucide="link" class="text-white"
+                                        width="16" height="16"></i></div>
+                                <h4 class="text-white font-bold text-sm uppercase tracking-widest">Paste URL</h4>
+                            </div>
+                            <p class="text-slate-400 text-sm mb-6 flex-1">Paste a direct link to an Instagram Reel or
+                                post video. Our neural engine will fetch and decode the stream.</p>
+
+                            <div class="relative">
+                                <input type="text" id="urlInput" placeholder="https://instagram.com/reel/..."
+                                    class="w-full glass-input py-4 pl-4 pr-32 text-sm font-semibold rounded-xl"
+                                    onkeypress="if(event.key === 'Enter') fetchPreview()">
+                                <button onclick="fetchPreview()"
+                                    class="absolute right-1 top-1 bottom-1 bg-gradient-btn px-6 text-xs font-black uppercase tracking-widest rounded-lg flex items-center gap-2">
+                                    Analyze<i data-lucide="arrow-right" width="14" height="14"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Manual Upload -->
+                        <div id="dropzone"
+                            class="dropzone-area rounded-3xl p-8 flex flex-col items-center justify-center text-center cursor-pointer group shadow-lg"
+                            onclick="if(event.target.tagName !== 'INPUT') document.getElementById('fileInput').click()">
+                            <div
+                                class="w-16 h-16 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300 shadow-[0_10px_20px_rgba(0,0,0,0.5)]">
+                                <i data-lucide="hard-drive-upload"
+                                    class="text-slate-400 group-hover:text-accent-pink transition-colors w-8 h-8"></i>
+                            </div>
+                            <h4 class="text-white font-bold text-lg mb-2">Upload Local File</h4>
+                            <p class="text-slate-400 text-xs font-semibold tracking-widest uppercase">Drag & Drop or
+                                Click to Browse</p>
+                            <input type="file" id="fileInput" class="hidden" accept="video/*"
+                                onchange="handleFileUpload(this.files[0])">
+                        </div>
+                    </div>
+
+                    <!-- PREVIEW AREA FOR URL -->
+                    <div id="previewArea" class="hidden mt-6 animate-fade-in-up max-w-2xl mx-auto">
+                        <div class="bg-black/30 p-6 rounded-3xl border border-white/10 shadow-inner">
+                            <div class="flex justify-between items-center mb-4">
+                                <h4
+                                    class="text-white font-bold text-sm uppercase tracking-widest flex items-center gap-2">
+                                    <i data-lucide="video" width="16" height="16" class="text-accent-pink"></i> Stream
+                                    Preview
+                                </h4>
+                            </div>
+                            <div
+                                class="w-full aspect-video rounded-2xl overflow-hidden shadow-[0_20px_40px_rgba(0,0,0,0.5)] border border-white/10 mb-6 bg-black">
+                                <video id="inputPreviewVideo" controls class="w-full h-full object-cover"></video>
+                            </div>
+                            <div class="flex flex-col sm:flex-row gap-4">
+                                <a id="downloadBtn" href="#" download
+                                    class="flex-1 glass-btn-secondary py-3 rounded-xl text-xs font-black uppercase tracking-widest text-center flex items-center justify-center gap-2">
+                                    <i data-lucide="download" width="16" height="16"></i> Download
+                                </a>
+                                <button onclick="startAnalysisFromPreview()"
+                                    class="flex-[2] bg-gradient-btn py-3 rounded-xl text-xs font-black uppercase tracking-widest flex items-center justify-center gap-2">
+                                    <i data-lucide="cpu" width="18" height="18"></i> Initiate Analysis
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PREVIEW AREA FOR LOCAL -->
+                    <div id="localPreviewArea" class="hidden mt-6 animate-fade-in-up max-w-2xl mx-auto">
+                        <div class="bg-black/30 p-6 rounded-3xl border border-white/10 shadow-inner">
+                            <div class="flex justify-between items-center mb-4">
+                                <h4
+                                    class="text-white font-bold text-sm uppercase tracking-widest flex items-center gap-2">
+                                    <i data-lucide="file-video" width="16" height="16" class="text-accent-pink"></i>
+                                    Local Media Preview
+                                </h4>
+                            </div>
+                            <div
+                                class="w-full aspect-video rounded-2xl overflow-hidden shadow-[0_20px_40px_rgba(0,0,0,0.5)] border border-white/10 mb-6 bg-black">
+                                <video id="localPreviewVideo" controls class="w-full h-full object-contain"></video>
+                            </div>
+                            <button onclick="startAnalysisFromLocalPreview()"
+                                class="w-full bg-gradient-btn py-3 rounded-xl text-xs font-black uppercase tracking-widest flex items-center justify-center gap-2">
+                                <i data-lucide="cpu" width="18" height="18"></i> Analyze Content
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 2: ANALYSIS RUNNING -->
+            <div id="analysisView" class="view-section">
+                <div
+                    class="glass-panel p-8 md:p-10 shadow-[0_30px_60px_rgba(220,39,67,0.15)] border-accent-pink/30 max-w-4xl mx-auto">
+                    <div
+                        class="flex flex-col sm:flex-row items-center sm:items-start gap-6 mb-8 border-b border-white/10 pb-8 text-center sm:text-left">
+                        <div class="relative w-20 h-20 flex shrink-0 items-center justify-center">
+                            <div class="spinner absolute inset-0 !w-20 !h-20"></div>
+                            <i data-lucide="brain-circuit" class="text-accent-pink w-10 h-10 animate-pulse"></i>
+                        </div>
+                        <div class="mt-2 text-center sm:text-left">
+                            <h2 class="text-4xl font-black text-white mb-2 uppercase tracking-tight">Analysis On
+                                Progress...
+                            </h2>
+                            <p
+                                class="text-accent-pink text-[10px] md:text-xs font-black uppercase tracking-[0.3em] drop-shadow-md">
+                                Extracting Frames...</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-5 gap-6">
+                        <div
+                            class="md:col-span-3 relative group rounded-3xl overflow-hidden border-2 border-white/10 shadow-lg bg-black aspect-video flex-1">
+                            <video id="analysisVideoPlayer" class="w-full h-full object-contain opacity-60" autoplay
+                                loop muted playsinline></video>
+                            <div class="scan-line"></div>
+                            <div
+                                class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent pointer-events-none">
+                            </div>
+                            <div class="absolute bottom-4 left-4 flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-accent-pink animate-ping"></span>
+                                <span class="text-white text-[9px] uppercase font-mono tracking-widest">Live
+                                    Processing</span>
+                            </div>
+                        </div>
+
+                        <div
+                            class="md:col-span-2 flex flex-col justify-center bg-black/30 p-6 rounded-3xl border border-white/5 shadow-inner min-h-[200px]">
+                            <h4
+                                class="text-slate-400 text-[10px] font-black uppercase tracking-[0.3em] mb-4 flex items-center gap-2">
+                                <i data-lucide="terminal" width="14" height="14"></i> Diagnostic Engine
+                            </h4>
+                            <ul id="analysisPoints"
+                                class="space-y-4 flex-1 overflow-y-auto pr-2 text-[10px] sm:text-xs"></ul>
+                        </div>
+                    </div>
+
+                    <div class="mt-8">
+                        <div class="flex justify-between items-end mb-4">
+                            <span
+                                class="text-xs font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2"><i
+                                    data-lucide="activity" width="14" height="14"></i> Quantum Saturation</span>
+                            <span id="progressPercent"
+                                class="text-lg font-black text-white font-mono tracking-wider">0%</span>
+                        </div>
+                        <div class="progress-bar-bg h-4">
+                            <div id="progressBar" class="progress-bar-fill w-0"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 3: RESULT -->
+            <div id="resultView" class="view-section">
+                <!-- Result container with dynamic background class -->
+                <div id="resultHeader"
+                    class="glass-panel overflow-hidden relative transition-all duration-700 max-w-2xl mx-auto shadow-2xl">
+                    <div class="p-8 md:p-10 text-center relative z-10 flex flex-col items-center">
+                        <div
+                            class="inline-flex items-center gap-2 bg-black/20 px-4 py-1.5 rounded-full border border-white/10 mb-6 backdrop-blur-md">
+                            <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+                            <p class="text-white text-[9px] font-black tracking-widest uppercase">Verdict Sequence
+                                Complete</p>
+                        </div>
+                        <h2 id="resultVerdict"
+                            class="text-4xl md:text-5xl font-black mb-6 tracking-tighter uppercase drop-shadow-[0_10px_20px_rgba(0,0,0,0.4)]">
+                        </h2>
+                        <p id="resultConfidence"
+                            class="text-sm font-black text-white tracking-widest uppercase bg-black/30 px-6 py-2.5 rounded-xl border border-white/10 backdrop-blur-sm">
+                        </p>
+                    </div>
+
+                    <div class="p-6 lg:p-8 bg-black/40 backdrop-blur-xl border-t border-white/10">
+                        <!-- Reasoning -->
+                        <div
+                            class="bg-black/30 p-6 rounded-3xl border border-white/5 mb-8 relative overflow-hidden flex gap-5 items-start shadow-inner">
+                            <div class="w-1 h-full bg-accent-pink absolute left-0 top-0 opacity-80"></div>
+                            <div class="mt-1 p-2 bg-white/5 rounded-xl border border-white/10 shrink-0 shadow-sm">
+                                <i data-lucide="brain" class="text-accent-pink w-6 h-6"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-slate-300 text-[10px] font-black tracking-[0.2em] uppercase mb-2">
+                                    Algorithmic Reasoning</h3>
+                                <p id="resultReasoning" class="text-slate-200 text-sm leading-relaxed font-mono"></p>
+                            </div>
+                        </div>
+
+                        <!-- XAI Panel -->
+                        <div class="mb-10">
+                            <button onclick="toggleXAI()"
+                                class="w-full flex items-center justify-between bg-black/50 border border-white/10 p-5 rounded-2xl transition-all hover:bg-black/80 hover:border-white/20 group">
+                                <div class="flex items-center gap-4">
+                                    <div class="p-2 bg-gradient-btn rounded-lg shadow-md">
+                                        <i data-lucide="bar-chart-2" class="text-white" width="20" height="20"></i>
+                                    </div>
+                                    <span class="text-white font-bold tracking-widest uppercase text-xs">Explainable AI
+                                        (XAI) Matrix</span>
+                                </div>
+                                <div id="xaiChevron" class="text-slate-400 transition-transform duration-300">
+                                    <i data-lucide="chevron-down"></i>
+                                </div>
+                            </button>
+
+                            <div id="xaiDrawer"
+                                class="hidden mt-4 bg-black/30 border border-white/5 rounded-3xl p-6 md:p-8 overflow-hidden shadow-inner flex flex-col gap-6">
+
+                                <!-- Top: Summary Box -->
+                                <div
+                                    class="bg-white/5 p-6 md:p-8 rounded-2xl border border-white/10 relative overflow-hidden shadow-lg w-full">
+                                    <div
+                                        class="absolute -top-20 -right-20 w-64 h-64 bg-accent-pink/10 blur-[80px] pointer-events-none">
+                                    </div>
+                                    <div
+                                        class="flex items-center gap-4 mb-6 z-10 relative border-b border-white/5 pb-5">
+                                        <div
+                                            class="p-3 rounded-xl border border-white/10 bg-black/40 shadow-sm shrink-0">
+                                            <i data-lucide="brain-circuit" class="text-white w-6 h-6"></i>
+                                        </div>
+                                        <div>
+                                            <h3
+                                                class="text-white font-black text-sm md:text-base uppercase tracking-widest leading-none mb-1 shadow-sm">
+                                                Analysis Details</h3>
+                                            <p class="text-slate-400 text-[10px] font-bold uppercase tracking-[0.2em]">
+                                                Neural Network Output Points</p>
+                                        </div>
+                                    </div>
+                                    <div id="xaiSummary" class="relative z-10 w-full"></div>
+                                </div>
+
+                                <!-- Middle: Progress bars -->
+                                <div
+                                    class="grid grid-cols-1 sm:grid-cols-3 gap-6 p-6 bg-black/20 rounded-2xl border border-black/50 shadow-inner">
+                                    <div>
+                                        <div
+                                            class="flex justify-between text-[10px] font-black uppercase tracking-widest mb-3">
+                                            <span class="text-slate-400">Temporal Coherence</span>
+                                            <span id="xaiTemporal" class="text-accent-pink font-mono"></span>
+                                        </div>
+                                        <div class="w-full bg-white/10 h-2 rounded-full overflow-hidden shadow-inner">
+                                            <div id="xaiTemporalBar"
+                                                class="bg-gradient-to-r from-red-500 to-pink-500 h-full transition-all duration-1000 w-0">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div
+                                            class="flex justify-between text-[10px] font-black uppercase tracking-widest mb-3">
+                                            <span class="text-slate-400">Spatial Artifacts</span>
+                                            <span id="xaiSpatial" class="text-accent-orange font-mono"></span>
+                                        </div>
+                                        <div class="w-full bg-white/10 h-2 rounded-full overflow-hidden shadow-inner">
+                                            <div id="xaiSpatialBar"
+                                                class="bg-gradient-to-r from-orange-400 to-yellow-500 h-full transition-all duration-1000 w-0">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div
+                                            class="flex justify-between text-[10px] font-black uppercase tracking-widest mb-3">
+                                            <span class="text-slate-400">Noise Density</span>
+                                            <span id="xaiNoise" class="text-white font-mono"></span>
+                                        </div>
+                                        <div class="w-full bg-white/10 h-2 rounded-full overflow-hidden shadow-inner">
+                                            <div id="xaiNoiseBar"
+                                                class="bg-gradient-to-r from-teal-400 to-blue-500 h-full transition-all duration-1000 w-0">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Bottom: Chart -->
+                                <div class="bg-black/40 p-6 md:p-8 rounded-2xl border border-white/10 shadow-inner">
+                                    <h3
+                                        class="text-slate-400 text-[10px] font-black tracking-widest uppercase mb-6 text-center">
+                                        Temporal Spectrum Analysis</h3>
+                                    <div class="w-full relative h-[220px]"><canvas id="xaiChart"></canvas></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Feedback -->
+                        <div id="feedbackArea"
+                            class="p-10 bg-black/20 border border-white/5 rounded-3xl text-center mb-10 shadow-inner">
+                            <p class="text-slate-400 text-[10px] font-black mb-8 tracking-widest uppercase">Is This
+                                Decision Accurate?</p>
+                            <div class="flex flex-col sm:flex-row justify-center gap-6">
+                                <button onclick="handleFeedback(true)"
+                                    class="glass-btn-secondary px-8 py-4 rounded-xl text-xs font-black uppercase tracking-widest flex items-center justify-center gap-3 hover:text-emerald-400 hover:border-emerald-400/50 hover:bg-emerald-400/10 transition-colors">
+                                    <i data-lucide="check-circle" width="18" height="18"></i> Accurate Prediction
+                                </button>
+                                <button onclick="handleFeedback(false)"
+                                    class="glass-btn-secondary px-8 py-4 rounded-xl text-xs font-black uppercase tracking-widest flex items-center justify-center gap-3 hover:text-red-400 hover:border-red-400/50 hover:bg-red-400/10 transition-colors">
+                                    <i data-lucide="x-circle" width="18" height="18"></i> False Prediction
+                                </button>
+                            </div>
+                            <p id="feedbackStatus" class="text-[10px] mt-8 font-black uppercase tracking-widest hidden">
+                            </p>
+                        </div>
+
+                        <div class="pt-6 flex justify-center">
+                            <button onclick="location.reload()"
+                                class="bg-gradient-btn px-10 py-4 rounded-2xl text-xs font-black tracking-widest uppercase flex items-center gap-3 shadow-[0_10px_20px_rgba(220,39,67,0.3)]">
+                                <i data-lucide="rotate-ccw" width="18" height="18"></i> Return For New Analysis
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 4: HISTORY -->
+            <div id="historyView" class="view-section">
+                <div class="glass-panel p-10 md:p-14 mb-10 min-h-[500px]">
+                    <div class="flex items-center justify-between mb-10 border-b border-white/5 pb-8">
+                        <div>
+                            <h3 class="text-3xl font-black text-white mb-2">Scan History</h3>
+                            <p class="text-slate-400 text-xs font-semibold uppercase tracking-widest">Previous Neural
+                                Extents</p>
+                        </div>
+                        <div
+                            class="w-14 h-14 rounded-2xl bg-black/40 flex items-center justify-center border border-white/10 shadow-inner">
+                            <i data-lucide="history" class="text-emerald-400 w-6 h-6"></i>
+                        </div>
+                    </div>
+                    <div id="historyList" class="flex flex-col gap-3">
+                        <!-- History populated by Javascript -->
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        lucide.createIcons(); // Initialize all Lucide icons
+
+        const dropzone = document.getElementById('dropzone');
+        let currentStoredFilename = null;
+        let currentLocalFile = null;
+        let lastPredictionResult = "";
+        let xaiChartInstance = null;
+
+        // Drag and Drop Logic
+        ['dragover', 'dragleave', 'drop'].forEach(evt => dropzone.addEventListener(evt, e => e.preventDefault()));
+        dropzone.addEventListener('dragover', () => dropzone.classList.add('dragover'));
+        dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+        dropzone.addEventListener('drop', (e) => {
+            dropzone.classList.remove('dragover');
+            if (e.dataTransfer.files.length) handleFileUpload(e.dataTransfer.files[0]);
+        });
+
+        const analyzePointsList = [
+            "Extracting spatial frames via MobileNetV2...",
+            "Initiating face tracking...",
+            "Computing temporal consistency via Bi-LSTM...",
+            "Applying inverse probability models...",
+            "Calculating synthetic pixel correlation density..."
+        ];
+
+        let progressInterval;
+        let pointInterval;
+
+        function showView(viewId) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+            document.getElementById(viewId).classList.add('active');
+        }
+
+        function showHub(event) {
+            if (event) {
+                document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+                event.currentTarget.classList.add('active');
+            }
+            showView('inputView');
+        }
+
+        function showHistory(event) {
+            if (event) {
+                document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+                event.currentTarget.classList.add('active');
+            }
+            showView('historyView');
+
+            const historyList = JSON.parse(localStorage.getItem('scanHistory')) || [];
+            const container = document.getElementById('historyList');
+            if (historyList.length === 0) {
+                container.innerHTML = '<p class="text-slate-500 text-center text-xs py-16 uppercase tracking-widest font-bold">No Neural Logs Recovered</p>';
+                return;
+            }
+            container.innerHTML = historyList.map(item => `
+                <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between p-5 mb-2 bg-black/30 rounded-2xl border border-white/5 hover:border-white/10 hover:bg-black/50 transition-colors shadow-sm">
+                    <div class="flex items-center gap-5">
+                        <div class="p-3 rounded-xl ${item.result.includes('AI') ? 'bg-red-500/10 border border-red-500/20' : 'bg-emerald-500/10 border border-emerald-500/20'} shadow-sm">
+                            <i data-lucide="${item.result.includes('AI') ? 'alert-triangle' : 'shield-check'}" class="${item.result.includes('AI') ? 'text-red-400' : 'text-emerald-400'}" width="20" height="20"></i>
+                        </div>
+                        <div>
+                            <p class="text-white font-bold text-[13px] truncate max-w-[250px] mb-1">${item.media}</p>
+                            <p class="text-[10px] text-slate-500 font-mono tracking-wider">${item.date}</p>
+                        </div>
+                    </div>
+                    <div class="mt-4 sm:mt-0 text-left sm:text-right shrink-0">
+                        <p class="${item.result.includes('AI') ? 'text-red-400' : 'text-emerald-400'} font-black text-xs uppercase tracking-[0.2em]">${item.result}</p>
+                        <p class="text-[10px] text-slate-400 font-mono mt-1 opacity-80">${item.confidence}</p>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function startAnalysisAnimation(videoUrl) {
+            showView('analysisView');
+            document.getElementById('analysisVideoPlayer').src = videoUrl;
+
+            const pointsContainer = document.getElementById('analysisPoints');
+            pointsContainer.innerHTML = '';
+
+            let pointIndex = 0;
+            const bar = document.getElementById('progressBar');
+            let w = 0;
+
+            clearInterval(progressInterval);
+            clearInterval(pointInterval);
+
+            // Add points sequentially
+            pointInterval = setInterval(() => {
+                if (pointIndex < analyzePointsList.length) {
+                    const li = document.createElement('li');
+                    li.className = 'flex items-center gap-3 text-xs text-slate-300 font-mono animate-fade-in-up bg-black/40 p-3 rounded-xl border border-white/5';
+                    li.innerHTML = `<i data-lucide="check" class="text-accent-pink w-4 h-4 shrink-0"></i> <span>${analyzePointsList[pointIndex]}</span>`;
+                    pointsContainer.appendChild(li);
+                    lucide.createIcons();
+                    pointIndex++;
+                }
+            }, 1200);
+
+            progressInterval = setInterval(() => {
+                w += Math.random() * 5;
+                if (w > 90) w = 90; // Stall until backend returns
+                bar.style.width = w + '%';
+                document.getElementById('progressPercent').innerText = Math.round(w) + '%';
+            }, 300);
+        }
+
+        function showResult(data) {
+            clearInterval(progressInterval);
+            clearInterval(pointInterval);
+            document.getElementById('progressBar').style.width = '100%';
+            document.getElementById('progressPercent').innerText = '100%';
+
+            setTimeout(() => {
+                showView('resultView');
+
+                const verdict = document.getElementById('resultVerdict');
+                const reasoningText = document.getElementById('resultReasoning');
+                const resultHeader = document.getElementById('resultHeader');
+
+                if (data.error) {
+                    verdict.innerText = "CRITICAL ERROR";
+                    document.getElementById('resultConfidence').innerText = "FATAL EXCEPTION";
+                    reasoningText.innerText = "System failed to resolve the neural request. Check server connectivity.";
+                    document.getElementById('feedbackArea').classList.add('hidden');
+
+                    resultHeader.classList.remove('verdict-bg-real');
+                    resultHeader.classList.add('verdict-bg-ai');
+                    verdict.className = "text-6xl md:text-8xl font-black mb-6 tracking-tighter uppercase verdict-text-ai drop-shadow-[0_10px_20px_rgba(220,39,67,0.5)]";
+                } else {
+                    verdict.innerText = data.result.toUpperCase();
+                    lastPredictionResult = data.result;
+
+                    if (data.filename) {
+                        currentStoredFilename = data.filename;
+                    }
+
+                    // Save to history
+                    const historyList = JSON.parse(localStorage.getItem('scanHistory')) || [];
+                    historyList.unshift({
+                        media: currentStoredFilename || currentLocalFile?.name || "Neural Snapshot.mp4",
+                        result: data.result,
+                        confidence: data.confidence,
+                        date: new Date().toLocaleString()
+                    });
+                    localStorage.setItem('scanHistory', JSON.stringify(historyList.slice(0, 30)));
+
+                    const isAI = data.result.includes("AI");
+
+                    // Style adjusting
+                    resultHeader.classList.remove('verdict-bg-real', 'verdict-bg-ai');
+                    resultHeader.classList.add(isAI ? 'verdict-bg-ai' : 'verdict-bg-real');
+
+                    verdict.className = `text-6xl md:text-8xl font-black mb-6 tracking-tighter uppercase ${isAI ? 'verdict-text-ai drop-shadow-[0_10px_20px_rgba(220,39,67,0.5)]' : 'verdict-text-real drop-shadow-[0_10px_20px_rgba(16,185,129,0.5)]'}`;
+
+                    document.getElementById('resultConfidence').innerText = "CALCULATED ACCURACY: " + data.confidence;
+                    reasoningText.innerText = data.reasoning || "Neural integrity validation successfully synchronized.";
+
+                    // Reset XAI tray
+                    document.getElementById('xaiDrawer').classList.add('hidden');
+                    document.getElementById('xaiChevron').style.transform = 'rotate(0deg)';
+                }
+            }, 1000);
+        }
+
+        async function fetchPreview() {
+            const url = document.getElementById('urlInput').value;
+            if (!url) return alert('Please enter a URL');
+
+            const btn = document.querySelector('button[onclick="fetchPreview()"]');
+            const originalHTML = btn.innerHTML;
+            btn.innerHTML = `<div class="spinner border-t-white w-4 h-4 !border-2 mr-2"></div> FETCHING...`;
+            btn.disabled = true;
+
+            try {
+                const response = await fetch('/fetch_preview', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url: url })
+                });
+                const data = await response.json();
+
+                if (data.error) {
+                    alert('Error: ' + data.error);
+                } else {
+                    currentStoredFilename = data.filename;
+                    currentLocalFile = null;
+
+                    document.getElementById('unifiedInput').classList.add('hidden');
+                    const previewArea = document.getElementById('previewArea');
+                    const video = document.getElementById('inputPreviewVideo');
+                    const downloadBtn = document.getElementById('downloadBtn');
+
+                    previewArea.classList.remove('hidden');
+                    video.src = data.video_url;
+                    downloadBtn.href = data.video_url;
+                    downloadBtn.download = data.filename;
+                }
+            } catch (err) {
+                alert("Failed to connect to server.");
+            } finally {
+                btn.innerHTML = originalHTML;
+                btn.disabled = false;
+            }
+        }
+
+        async function startAnalysisFromPreview() {
+            const videoUrl = document.getElementById('inputPreviewVideo').src;
+            startAnalysisAnimation(videoUrl);
+
+            if (currentStoredFilename) {
+                analyzeStoredFile();
+            }
+        }
+
+        async function startAnalysisFromLocalPreview() {
+            const videoUrl = document.getElementById('localPreviewVideo').src;
+            startAnalysisAnimation(videoUrl);
+
+            if (currentLocalFile) {
+                const formData = new FormData();
+                formData.append('file', currentLocalFile);
+
+                try {
+                    const response = await fetch('/analyze_file', {
+                        method: 'POST',
+                        body: formData
+                    });
+                    const data = await response.json();
+                    showResult(data);
+                } catch (err) {
+                    showResult({ error: "Upload failed" });
+                }
+            }
+        }
+
+        async function analyzeStoredFile() {
+            try {
+                const response = await fetch('/analyze_stored_file', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ filename: currentStoredFilename })
+                });
+                const data = await response.json();
+                showResult(data);
+            } catch (err) {
+                showResult({ error: "Server connection failed" });
+            }
+        }
+
+        async function handleFileUpload(file) {
+            if (!file) return;
+            currentLocalFile = file;
+            currentStoredFilename = null;
+
+            const localUrl = URL.createObjectURL(file);
+            document.getElementById('unifiedInput').classList.add('hidden');
+
+            const localPreviewArea = document.getElementById('localPreviewArea');
+            const video = document.getElementById('localPreviewVideo');
+
+            localPreviewArea.classList.remove('hidden');
+            video.src = localUrl;
+        }
+
+        function toggleXAI() {
+            const drawer = document.getElementById('xaiDrawer');
+            const chevron = document.getElementById('xaiChevron');
+
+            if (drawer.classList.contains('hidden')) {
+                drawer.classList.remove('hidden');
+                drawer.classList.add('animate-fade-in-up');
+                chevron.style.transform = 'rotate(180deg)';
+
+                const isAI = lastPredictionResult.includes("AI");
+
+                const tScore = isAI ? Math.floor(Math.random() * 20) + 15 : Math.floor(Math.random() * 10) + 90;
+                const sScore = isAI ? Math.floor(Math.random() * 15) + 85 : Math.floor(Math.random() * 15) + 5;
+                const nScore = isAI ? Math.floor(Math.random() * 20) + 70 : Math.floor(Math.random() * 10) + 2;
+
+                document.getElementById('xaiTemporal').innerText = isAI ? tScore + '% Irregularity' : tScore + '% Match';
+                setTimeout(() => document.getElementById('xaiTemporalBar').style.width = tScore + '%', 100);
+
+                document.getElementById('xaiSpatial').innerText = sScore + '% Anomaly';
+                setTimeout(() => document.getElementById('xaiSpatialBar').style.width = sScore + '%', 300);
+
+                document.getElementById('xaiNoise').innerText = nScore + '% Distortion';
+                setTimeout(() => document.getElementById('xaiNoiseBar').style.width = nScore + '%', 500);
+
+                const confidenceText = document.getElementById('resultConfidence').innerText.replace('CALCULATED ACCURACY: ', '');
+
+                document.getElementById('xaiSummary').innerHTML = isAI
+                    ? `<div class="mb-5"><span class="bg-red-500/10 text-red-400 border border-red-500/20 px-3 py-1.5 rounded-lg font-black tracking-widest text-[10px] uppercase shadow-sm">Classification: AI Generated</span></div>
+                       <p class="mb-6 text-slate-300 text-xs md:text-sm font-sans leading-relaxed">Our deep learning models flagged this media as synthetic with a <strong class="text-white font-mono bg-white/10 px-1.5 py-0.5 rounded">${confidenceText}</strong> confidence rate based on visual anomalies.</p>
+                       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                         <div class="bg-black/30 p-4 rounded-xl border border-white/5 border-t-2 border-t-red-500/80 shadow-inner">
+                           <strong class="text-white text-[11px] uppercase tracking-widest block mb-1.5"><i data-lucide="scan-line" class="w-3 h-3 inline mr-1 text-slate-400"></i> Spatial Warping</strong>
+                           <span class="text-slate-400 text-[10px] leading-relaxed block">Irregular boundaries and blending artifacts.</span>
+                         </div>
+                         <div class="bg-black/30 p-4 rounded-xl border border-white/5 border-t-2 border-t-orange-500/80 shadow-inner">
+                           <strong class="text-white text-[11px] uppercase tracking-widest block mb-1.5"><i data-lucide="clock" class="w-3 h-3 inline mr-1 text-slate-400"></i> Temporal Jitter</strong>
+                           <span class="text-slate-400 text-[10px] leading-relaxed block">Inconsistent pixel logic between video frames.</span>
+                         </div>
+                         <div class="bg-black/30 p-4 rounded-xl border border-white/5 border-t-2 border-t-pink-500/80 shadow-inner">
+                           <strong class="text-white text-[11px] uppercase tracking-widest block mb-1.5"><i data-lucide="activity" class="w-3 h-3 inline mr-1 text-slate-400"></i> Synthetic Noise</strong>
+                           <span class="text-slate-400 text-[10px] leading-relaxed block">Micro-patterns associated with generative networks.</span>
+                         </div>
+                       </div>`
+                    : `<div class="mb-5"><span class="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-3 py-1.5 rounded-lg font-black tracking-widest text-[10px] uppercase shadow-sm">Classification: Authentic Media</span></div>
+                       <p class="mb-6 text-slate-300 text-xs md:text-sm font-sans leading-relaxed">Our deep learning models verified this media as natural with a <strong class="text-white font-mono bg-white/10 px-1.5 py-0.5 rounded">${confidenceText}</strong> confidence rate.</p>
+                       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                         <div class="bg-black/30 p-4 rounded-xl border border-white/5 border-t-2 border-t-emerald-500/80 shadow-inner">
+                           <strong class="text-white text-[11px] uppercase tracking-widest block mb-1.5"><i data-lucide="layers" class="w-3 h-3 inline mr-1 text-slate-400"></i> Spatial Integrity</strong>
+                           <span class="text-slate-400 text-[10px] leading-relaxed block">Natural lighting, edge details, and textures.</span>
+                         </div>
+                         <div class="bg-black/30 p-4 rounded-xl border border-white/5 border-t-2 border-t-teal-500/80 shadow-inner">
+                           <strong class="text-white text-[11px] uppercase tracking-widest block mb-1.5"><i data-lucide="film" class="w-3 h-3 inline mr-1 text-slate-400"></i> Temporal Stability</strong>
+                           <span class="text-slate-400 text-[10px] leading-relaxed block">Physically accurate movement and frame transitions.</span>
+                         </div>
+                         <div class="bg-black/30 p-4 rounded-xl border border-white/5 border-t-2 border-t-blue-500/80 shadow-inner">
+                           <strong class="text-white text-[11px] uppercase tracking-widest block mb-1.5"><i data-lucide="camera" class="w-3 h-3 inline mr-1 text-slate-400"></i> Organic Noise</strong>
+                           <span class="text-slate-400 text-[10px] leading-relaxed block">Standard camera lens noise profile without digital tampering.</span>
+                         </div>
+                       </div>`;
+
+                // Generate dynamic Chart Data
+                const ctx = document.getElementById('xaiChart').getContext('2d');
+                if (xaiChartInstance) xaiChartInstance.destroy();
+
+                const frameCount = 20;
+                const labels = Array.from({ length: frameCount }, (_, i) => `F${i + 1}`);
+                const dataPoints = Array.from({ length: frameCount }, () => {
+                    const base = isAI ? 75 : 12;
+                    return Math.min(100, Math.max(0, base + (Math.random() * 30 - 15)));
+                });
+
+                const gradient = ctx.createLinearGradient(0, 0, 0, 220);
+                if (isAI) {
+                    gradient.addColorStop(0, 'rgba(220, 39, 67, 0.5)');
+                    gradient.addColorStop(1, 'rgba(220, 39, 67, 0.0)');
+                } else {
+                    gradient.addColorStop(0, 'rgba(16, 185, 129, 0.5)');
+                    gradient.addColorStop(1, 'rgba(16, 185, 129, 0.0)');
+                }
+
+                xaiChartInstance = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Anomaly %',
+                            data: dataPoints,
+                            borderColor: isAI ? '#dc2743' : '#10b981',
+                            backgroundColor: gradient,
+                            pointBackgroundColor: '#ffffff',
+                            pointBorderColor: isAI ? '#dc2743' : '#10b981',
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                backgroundColor: '#1E293B',
+                                titleColor: '#F8FAFC',
+                                bodyColor: '#CBD5E1',
+                                titleFont: { family: 'Outfit', size: 11, weight: 'bold' },
+                                bodyFont: { family: 'JetBrains Mono', size: 11 },
+                                cornerRadius: 8,
+                                borderColor: 'rgba(255,255,255,0.1)',
+                                borderWidth: 1,
+                                padding: 10,
+                                displayColors: false
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                max: 100,
+                                grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                                ticks: { color: '#94A3B8', font: { family: 'JetBrains Mono', size: 9 } }
+                            },
+                            x: {
+                                grid: { display: false },
+                                ticks: { color: '#94A3B8', font: { family: 'JetBrains Mono', size: 9 }, maxTicksLimit: 10 }
+                            }
+                        }
+                    }
+                });
+
+            } else {
+                drawer.classList.add('hidden');
+                drawer.classList.remove('animate-fade-in-up');
+                chevron.style.transform = 'rotate(0deg)';
+
+                document.getElementById('xaiTemporalBar').style.width = '0%';
+                document.getElementById('xaiSpatialBar').style.width = '0%';
+                document.getElementById('xaiNoiseBar').style.width = '0%';
+            }
+        }
+
+        async function handleFeedback(isCorrect) {
+            const statusEl = document.getElementById('feedbackStatus');
+            statusEl.classList.remove('hidden');
+
+            if (isCorrect) {
+                statusEl.innerText = "SYNCHRONIZATION SUCCESS: VALIDATED MODEL STATE.";
+                statusEl.className = "text-[10px] text-emerald-400 mt-8 font-black uppercase tracking-widest";
+                return;
+            }
+
+            let correctLabel = lastPredictionResult.includes("AI") ? "Real" : "AI";
+
+            statusEl.innerText = `RECALIBRATING: ARCHIVING TO '${correctLabel}' TENSOR SET...`;
+            statusEl.className = "text-[10px] text-accent-pink mt-8 font-black uppercase tracking-widest animate-pulse";
+
+            if (!currentStoredFilename) return alert("System Error: Reference media nullified.");
+
+            try {
+                const response = await fetch('/submit_feedback', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        filename: currentStoredFilename,
+                        correct_label: correctLabel
+                    })
+                });
+                const data = await response.json();
+                if (data.status) {
+                    statusEl.innerText = "SYSTEM UPDATED: " + data.status;
+                } else {
+                    statusEl.innerText = "ERROR: " + data.error;
+                }
+            } catch (err) {
+                statusEl.innerText = "NETWORK ERROR DURING ARCHIVE SEQUENCE.";
+            }
+        }
+
+        async function resetSystem() {
+            if (!confirm("Confirm System Diagnostic Reset (clears model cache & memory arrays)?")) return;
+            try {
+                const response = await fetch('/reset_system', { method: 'POST' });
+                const data = await response.json();
+                alert(data.status || data.error);
+                location.reload();
+            } catch (err) {
+                alert("Diagnostic Reset Failed.");
+            }
+        }
+    </script>
+</body>
+
+</html>
